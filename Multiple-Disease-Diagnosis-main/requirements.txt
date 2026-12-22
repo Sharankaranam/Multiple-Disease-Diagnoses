@@ -1,0 +1,7 @@
+flask
+opencv-python
+imutils
+scikit-learn
+tensorflow
+joblib
+numpy

@@ -28,10 +28,10 @@ ALLOWED_EXTENSIONS = set(['png', 'jpg', 'jpeg'])
 app = Flask(__name__)
 app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 0
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
-app.secret_key = "secret key"
+app.secret_key = os.environ.get("FLASK_SECRET_KEY") or os.urandom(24)
 
 def allowed_file(filename):
-    return '.' in filename and filename.rsplit('.', 1)[1] in ALLOWED_EXTENSIONS
+    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
 
 def preprocess_imgs(set_name, img_size):
@@ -143,7 +143,7 @@ def resultc():
 
         else:
             flash('Allowed image types are - png, jpg, jpeg')
-            return redirect(request.url)
+            return redirect('/')
 
 
 @app.route('/resultbt', methods=['POST'])
@@ -173,7 +173,7 @@ def resultbt():
 
         else:
             flash('Allowed image types are - png, jpg, jpeg')
-            return redirect(request.url)
+            return redirect('/')
 
 
 @app.route('/resultd', methods=['POST'])
@@ -236,9 +236,8 @@ def resulta():
             img = img.reshape(1, 176, 176, 3)
             img = img/255.0
             pred = alzheimer_model.predict(img)
-            pred = pred[0].argmax()
-            print(pred)
-            return render_template('resulta.html', filename=filename, fn=firstname, ln=lastname, age=age, r=0, gender=gender)
+            pred = int(pred[0].argmax())
+            return render_template('resulta.html', filename=filename, fn=firstname, ln=lastname, age=age, r=pred, gender=gender)
 
         else:
             flash('Allowed image types are - png, jpg, jpeg')
@@ -272,7 +271,7 @@ def resultp():
 
         else:
             flash('Allowed image types are - png, jpg, jpeg')
-            return redirect(request.url)
+            return redirect('/')
 
 
 @app.route('/resulth', methods=['POST'])
@@ -290,7 +289,6 @@ def resulth():
         op = float(request.form['op'])
         mhra = float(request.form['mhra'])
         age = float(request.form['age'])
-        print(np.array([nmv, tcp, eia, thal, op, mhra, age]).reshape(1, -1))
         pred = heart_model.predict(
             np.array([nmv, tcp, eia, thal, op, mhra, age]).reshape(1, -1))
         return render_template('resulth.html', fn=firstname, ln=lastname, age=age, r=pred, gender=gender)
@@ -303,4 +301,4 @@ def add_header(response):
 
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    app.run(debug=os.environ.get("FLASK_DEBUG") == "1")
